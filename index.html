@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panda 8 + Dragon 7</title>
+<style>
+body{background:#0f172a;color:#fff;font-family:sans-serif;margin:0;}
+.container{max-width:460px;margin:auto;padding:14px;}
+.card{background:#1e293b;border-radius:12px;padding:12px;margin-bottom:10px;}
+.stat{font-size:18px;}
+.big{font-size:24px;font-weight:700;}
+.green{color:#22c55e;}
+.red{color:#ef4444;}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+button{padding:16px;font-size:18px;border:none;border-radius:10px;background:#334155;color:#fff;}
+.wide{grid-column:span 3;}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+input{width:100%;padding:10px;border-radius:10px;border:none;background:#334155;color:#fff;}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>Panda 8 + Dragon 7</h2>
+
+<div class="card">
+  <div>注碼</div>
+  <input id="betUnit" type="number" value="100">
+</div>
+
+<div class="card">
+  <div>起始切牌數</div>
+  <input id="cutInput" type="number" value="14">
+</div>
+
+<div class="card">
+  已出牌: <span id="total">0</span><br>
+  剩餘副數: <span id="deck">8.00</span>
+</div>
+
+<div class="split">
+  <div class="card">
+    <b>Panda 8</b><br>
+    RC: <span id="pandaRC">0</span><br>
+    TC: <span id="pandaTC">0</span><br>
+    <div id="pandaBet" class="big">NO BET</div>
+  </div>
+
+  <div class="card">
+    <b>Dragon 7</b><br>
+    RC: <span id="dragonRC">0</span><br>
+    TC: <span id="dragonTC">0</span><br>
+    <div id="dragonBet" class="big">NO BET</div>
+  </div>
+</div>
+
+<div class="grid">
+  <button data-card="1">A</button>
+  <button data-card="2">2</button>
+  <button data-card="3">3</button>
+  <button data-card="4">4</button>
+  <button data-card="5">5</button>
+  <button data-card="6">6</button>
+  <button data-card="7">7</button>
+  <button data-card="8">8</button>
+  <button data-card="9">9</button>
+  <button data-card="10" class="wide">10 / J Q K</button>
+</div>
+
+<div class="grid">
+  <button id="undo">復原</button>
+  <button id="reset">新一靴</button>
+</div>
+
+</div>
+
+<script>
+
+let cards=[];
+
+// Panda
+function pandaValue(c){
+  if(c===1||c===2) return 1;
+  if(c===3||c===4||c===5) return -2;
+  if(c===6||c===7) return -1;
+  if(c===8) return -2;
+  if(c===9) return 4;
+  return 1;
+}
+
+// Dragon
+function dragonValue(c){
+  if(c===4||c===5||c===6||c===7) return -1;
+  if(c===8||c===9) return 2;
+  return 0;
+}
+
+function getCut(){
+  return Number(document.getElementById("cutInput").value)||0;
+}
+
+function getDeck(){
+  return (416-getCut()-cards.length)/52;
+}
+
+function getTC(rc){
+  let d=getDeck();
+  if(d<=0) return 0;
+  return Math.floor(rc/d);
+}
+
+function update(){
+
+  let pandaRC=cards.reduce((a,b)=>a+pandaValue(b),0);
+  let dragonRC=cards.reduce((a,b)=>a+dragonValue(b),0);
+
+  let pandaTC=getTC(pandaRC);
+  let dragonTC=getTC(dragonRC);
+
+  let unit=Number(document.getElementById("betUnit").value)||0;
+
+  document.getElementById("total").innerText=cards.length;
+  document.getElementById("deck").innerText=getDeck().toFixed(2);
+
+  document.getElementById("pandaRC").innerText=pandaRC;
+  document.getElementById("pandaTC").innerText=pandaTC;
+
+  document.getElementById("dragonRC").innerText=dragonRC;
+  document.getElementById("dragonTC").innerText=dragonTC;
+
+  // Panda ≥10
+  let pandaBet=pandaTC>=10;
+  let dragonBet=dragonTC>=4;
+
+  let p=document.getElementById("pandaBet");
+  p.innerText=pandaBet?`BET ${unit}`:"NO BET";
+  p.className=pandaBet?"big green":"big red";
+
+  let d=document.getElementById("dragonBet");
+  d.innerText=dragonBet?`BET ${unit}`:"NO BET";
+  d.className=dragonBet?"big green":"big red";
+}
+
+document.querySelectorAll("[data-card]").forEach(btn=>{
+  btn.onclick=()=>{
+    cards.push(Number(btn.dataset.card));
+    update();
+  }
+});
+
+document.getElementById("undo").onclick=()=>{
+  cards.pop();
+  update();
+};
+
+document.getElementById("reset").onclick=()=>{
+  cards=[];
+  update();
+};
+
+document.getElementById("cutInput").oninput=update;
+document.getElementById("betUnit").oninput=update;
+
+update();
+
+</script>
+
+</body>
+</html>
